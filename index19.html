@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VIBELIFT ELITE - v5.5 STATUS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #000; color: #fff; margin: 0; overflow: hidden; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .gradient-blue { background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); }
+        .gradient-text { background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .timer-container { position: relative; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; margin: 0 auto; }
+        svg { transform: rotate(-90deg); width: 220px; height: 220px; }
+        circle { fill: none; stroke-width: 6; stroke-linecap: round; }
+        .bg-circle { stroke: rgba(255,255,255,0.05); }
+        .progress-circle { stroke: #4facfe; stroke-dasharray: 628; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+
+        .hidden { display: none; }
+        .active-press:active { scale: 0.95; opacity: 0.8; }
+        ::-webkit-scrollbar { width: 0; }
+        .instruction-box { max-height: 200px; overflow-y: auto; }
+        
+        /* Status Colors */
+        .status-kurus { color: #00f2fe; }
+        .status-ideal { color: #4ade80; }
+        .status-gendut { color: #f87171; }
+    </style>
+</head>
+<body>
+
+    <div id="screen-onboarding" class="min-h-screen p-10 flex flex-col justify-center animate-in fade-in">
+        <h1 class="text-6xl font-black italic mb-2 tracking-tighter gradient-text">VIBELIFT</h1>
+        <p class="text-zinc-500 text-[10px] font-bold uppercase mb-10 tracking-[0.4em]">Personal Data Protocol</p>
+        <div class="space-y-4">
+            <input id="in-nama" type="text" placeholder="Nama" class="w-full bg-zinc-900/50 p-5 rounded-[1.5rem] border border-zinc-800 text-white font-bold outline-none focus:border-blue-500">
+            <div class="grid grid-cols-2 gap-4">
+                <input id="in-bb" type="number" placeholder="BB (kg)" class="bg-zinc-900/50 p-5 rounded-[1.5rem] border border-zinc-800 text-white font-bold outline-none focus:border-blue-500">
+                <input id="in-tb" type="number" placeholder="TB (cm)" class="bg-zinc-900/50 p-5 rounded-[1.5rem] border border-zinc-800 text-white font-bold outline-none focus:border-blue-500">
+            </div>
+            <button onclick="saveProfile()" class="w-full gradient-blue p-6 rounded-[2rem] text-black font-black text-xl shadow-2xl active-press">CHECK STATUS</button>
+        </div>
+    </div>
+
+    <div id="screen-home" class="hidden p-8 pb-32 h-screen overflow-y-auto">
+        <div class="flex justify-between items-center mb-10 mt-6">
+            <div>
+                <h1 class="text-3xl font-black italic tracking-tighter gradient-text uppercase">VibeLift</h1>
+                <div class="flex items-center gap-2 mt-1">
+                    <p id="label-stats" class="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">BB -- | TB --</p>
+                    <span class="text-zinc-700">•</span>
+                    <p id="label-status" class="text-[10px] font-black uppercase tracking-widest">STATUS: --</p>
+                </div>
+            </div>
+            <div id="user-initial" class="w-12 h-12 rounded-full gradient-blue flex items-center justify-center text-black font-black italic">V</div>
+        </div>
+
+        <div class="glass p-6 rounded-[2.5rem] border border-white/5 mb-8">
+            <p class="text-[9px] text-zinc-500 font-black uppercase mb-2">Condition Analysis</p>
+            <h2 id="status-greeting" class="text-2xl font-black italic tracking-tight">Kondisi lo: <span id="status-text" class="gradient-text">--</span></h2>
+            <p id="status-desc" class="text-xs text-zinc-400 mt-2 leading-relaxed">Masukin data lo buat dapet rekomendasi intensitas latihan yang pas.</p>
+        </div>
+
+        <button onclick="handleScan()" class="w-full glass p-6 rounded-[2rem] mb-8 flex items-center justify-between border border-blue-500/20 active-press">
+            <div class="flex items-center gap-4">
+                <span class="text-2xl">📸</span>
+                <div class="text-left"><p class="font-black text-xs uppercase text-white">Body Scan</p><p class="text-[8px] text-blue-400 font-bold uppercase opacity-60 italic">Track Muscle Definition</p></div>
+            </div>
+            <span class="text-zinc-600">❯</span>
+        </button>
+
+        <h2 class="text-white text-2xl font-black tracking-tighter italic uppercase mb-6">Pilih Gear</h2>
+        <div class="grid grid-cols-1 gap-4" id="gear-list"></div>
+
+        <nav class="fixed bottom-10 left-10 right-10 glass p-5 rounded-[3rem] flex justify-around shadow-2xl border border-white/5 z-40">
+            <button class="text-2xl" onclick="location.reload()">🏠</button>
+            <button class="text-2xl opacity-30" onclick="resetApp()">⚙️</button>
+        </nav>
+    </div>
+
+    <div id="screen-workouts" class="hidden p-8 pb-32 h-screen bg-black overflow-y-auto">
+        <div class="flex items-center gap-4 mb-8 mt-6">
+            <button onclick="backToHome()" class="w-10 h-10 glass rounded-full flex items-center justify-center font-black">❮</button>
+            <h1 id="workout-title" class="text-3xl font-black italic tracking-tighter gradient-text uppercase">LIST</h1>
+        </div>
+        <div id="list-container" class="space-y-4"></div>
+    </div>
+
+    <div id="screen-timer" class="hidden fixed inset-0 bg-black z-50 p-8 flex flex-col h-screen overflow-y-auto">
+        <button onclick="closeTimer()" class="w-12 h-12 glass rounded-full text-xl font-bold mb-6 self-start">×</button>
+        <div class="timer-container mb-6">
+            <svg><circle class="bg-circle" cx="110" cy="110" r="100"></circle><circle id="progress-bar" class="progress-circle" cx="110" cy="110" r="100"></circle></svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="timer-display" class="text-6xl font-black italic">60</span>
+            </div>
+        </div>
+        <div class="space-y-4 mb-24 text-center">
+            <h2 id="ex-name" class="text-3xl font-black italic uppercase gradient-text">EXERCISE</h2>
+            <div class="glass p-4 rounded-[1.5rem] border-blue-500/10"><p id="ex-muscles" class="text-blue-400 font-black text-[10px] uppercase italic">Targeting</p></div>
+            <div class="glass p-6 rounded-[2rem] text-left instruction-box">
+                <ul id="ex-desc" class="text-zinc-300 text-xs font-semibold leading-relaxed space-y-2"></ul>
+            </div>
+        </div>
+        <div class="fixed bottom-8 left-8 right-8">
+            <button id="btn-toggle" onclick="toggleTimer()" class="w-full gradient-blue p-7 rounded-[2rem] font-black text-black text-xl active-press uppercase shadow-2xl">START SET</button>
+        </div>
+    </div>
+
+    <script>
+        let userData = JSON.parse(localStorage.getItem('vibelift_user'));
+        let isRunning = false, timeLeft = 60, interval = null;
+
+        const workoutDb = {
+            "BODYWEIGHT": [
+                {n: "Push Up (Regular)", m: "Chest", d: ["Tangan sedikit lebar dari bahu.", "Siku 45 derajat.", "Badan lurus seperti papan."]},
+                {n: "Pull Up (Wide Grip)", m: "Back", d: ["Pegang bar lebar.", "Tarik badan sampai dagu lewat bar.", "Turun perlahan."]},
+                {n: "Pistol Squat", m: "Legs", d: ["Satu kaki lurus ke depan.", "Turun perlahan dengan satu kaki."]},
+                {n: "Plank", m: "Core", d: ["Tumpuan pada lengan bawah.", "Kunci perut, jangan nungging."]}
+            ],
+            "DUMBBELL": [
+                {n: "DB Bench Press", m: "Chest", d: ["Berbaring di bench.", "Dorong DB lurus ke atas.", "Kontrol saat turun."]},
+                {n: "DB Goblet Squat", m: "Legs", d: ["Pegang DB di dada.", "Turun sampai paha sejajar lantai."]}
+            ],
+            "GYM PRO (BARBELL & MACHINE)": [
+                {n: "Deadlift", m: "Full Body", d: ["Punggung lurus.", "Tarik bar menempel tulang kering.", "Kunci pinggul."]},
+                {n: "Lat Pulldown", m: "Back", d: ["Tarik bar ke arah dada.", "Peras otot punggung."]}
+            ],
+            "FUNCTIONAL & EXTRAS": [
+                {n: "KB Swing", m: "Glutes/Core", d: ["Ayunkan KB dengan ledakan pinggul.", "Lengan rileks."]},
+                {n: "Battle Rope", m: "Cardio", d: ["Hantamkan tali ke lantai.", "Posisi kuda-kuda kuat."]}
+            ]
+        };
+
+        window.onload = () => { if(userData) showHome(); }
+
+        function calculateBMI(bb, tb) {
+            const heightM = tb / 100;
+            const bmi = bb / (heightM * heightM);
+            if (bmi < 18.5) return { label: "KURUS", class: "status-kurus", desc: "Lo butuh surplus kalori dan angkat beban berat biar berisi, Bro! Fokus ke Bulking." };
+            if (bmi < 25) return { label: "IDEAL", class: "status-ideal", desc: "Kondisi lo mantap! Fokus ke pembentukan otot (recomposition) biar makin solid." };
+            return { label: "GENDUT", class: "status-gendut", desc: "Waktunya bakar lemak! Fokus ke Cardio + High Reps buat ngejar defisit kalori." };
+        }
+
+        function saveProfile() {
+            const data = {
+                nama: document.getElementById('in-nama').value,
+                bb: parseFloat(document.getElementById('in-bb').value),
+                tb: parseFloat(document.getElementById('in-tb').value)
+            };
+            if(!data.nama || !data.bb || !data.tb) return alert("Data harus lengkap!");
+            localStorage.setItem('vibelift_user', JSON.stringify(data));
+            userData = data; showHome();
+        }
+
+        function showHome() {
+            document.getElementById('screen-onboarding').classList.add('hidden');
+            document.getElementById('screen-home').classList.remove('hidden');
+            
+            const stats = calculateBMI(userData.bb, userData.tb);
+            
+            document.getElementById('user-initial').innerText = userData.nama.charAt(0).toUpperCase();
+            document.getElementById('label-stats').innerText = `BB ${userData.bb}KG | TB ${userData.tb}CM`;
+            document.getElementById('label-status').innerText = `STATUS: ${stats.label}`;
+            document.getElementById('label-status').className = `text-[10px] font-black uppercase tracking-widest ${stats.class}`;
+            document.getElementById('status-text').innerText = stats.label;
+            document.getElementById('status-text').className = stats.class;
+            document.getElementById('status-desc').innerText = stats.desc;
+            
+            const gearList = document.getElementById('gear-list');
+            gearList.innerHTML = Object.keys(workoutDb).map(gear => `
+                <div onclick="showWorkouts('${gear}')" class="glass p-6 rounded-[2rem] flex items-center justify-between border border-white/5 active-press">
+                    <h3 class="font-black italic uppercase text-xs">${gear}</h3>
+                    <div class="w-8 h-8 gradient-blue rounded-full flex items-center justify-center text-black text-[10px] font-bold">❯</div>
+                </div>
+            `).join('');
+        }
+
+        function showWorkouts(gear) {
+            document.getElementById('screen-home').classList.add('hidden');
+            document.getElementById('screen-workouts').classList.remove('hidden');
+            document.getElementById('workout-title').innerText = gear;
+            const list = document.getElementById('list-container');
+            list.innerHTML = workoutDb[gear].map(w => `
+                <div onclick="openTimer('${w.n}', '${w.m}', ${JSON.stringify(w.d).replace(/"/g, '&quot;')})" class="glass p-6 rounded-[2rem] flex justify-between items-center active-press">
+                    <div><h4 class="font-black italic uppercase text-sm">${w.n}</h4><p class="text-[9px] text-blue-400 font-bold uppercase">${w.m}</p></div>
+                    <div class="w-10 h-10 gradient-blue rounded-full flex items-center justify-center text-black font-black italic">GO</div>
+                </div>
+            `).join('');
+        }
+
+        function openTimer(name, muscles, desc) {
+            document.getElementById('ex-name').innerText = name;
+            document.getElementById('ex-muscles').innerText = muscles;
+            document.getElementById('ex-desc').innerHTML = desc.map(s => `<li>• ${s}</li>`).join('');
+            document.getElementById('screen-timer').classList.remove('hidden');
+            resetTimer();
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('btn-toggle');
+            if(!isRunning) {
+                isRunning = true; btn.innerText = "PAUSE";
+                interval = setInterval(() => {
+                    timeLeft--; updateTimer();
+                    if(timeLeft <= 0) { clearInterval(interval); alert("SET COMPLETE! 🔥"); closeTimer(); }
+                }, 1000);
+            } else { isRunning = false; btn.innerText = "RESUME"; clearInterval(interval); }
+        }
+
+        function updateTimer() {
+            document.getElementById('timer-display').innerText = timeLeft;
+            const offset = (timeLeft / 60) * 628;
+            document.getElementById('progress-bar').style.strokeDashoffset = 628 - offset;
+        }
+
+        function resetTimer() { 
+            clearInterval(interval); isRunning = false; timeLeft = 60; 
+            document.getElementById('timer-display').innerText = "60";
+            document.getElementById('progress-bar').style.strokeDashoffset = "0";
+            document.getElementById('btn-toggle').innerText = "START SET";
+        }
+
+        function backToHome() { document.getElementById('screen-workouts').classList.add('hidden'); document.getElementById('screen-home').classList.remove('hidden'); }
+        function closeTimer() { document.getElementById('screen-timer').classList.add('hidden'); resetTimer(); }
+        function handleScan() { alert("Body Scan Successful!"); }
+        function resetApp() { if(confirm('Reset Profile?')) { localStorage.clear(); location.reload(); } }
+    </script>
+</body>
+</html>
